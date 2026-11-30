@@ -1,0 +1,44 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: chat-core-service
+  profiles:
+    # Zero-setup default: in-memory H2. Use  -Dspring.profiles.active=postgres  for the Docker PostgreSQL.
+    default: h2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none          # the schema is owned by Flyway migrations, not by Hibernate
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated   # the outbox publisher waits for the broker's confirm
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+  health:
+    rabbit:
+      enabled: false    # a stopped broker must not turn this service's health DOWN: accepted messages stay safe in the outbox
+
+chat:
+  identity:
+    base-url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+  outbox:
+    enabled: true            # false = never publish to RabbitMQ (used by tests)
+    poll-interval-ms: 500
+    batch-size: 50
+
+jwt:
+  secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  issuer: ${JWT_ISSUER:messaging-system}
+  audience: ${JWT_AUDIENCE:messaging-clients}

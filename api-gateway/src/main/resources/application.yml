@@ -1,0 +1,20 @@
+server:
+  port: 8080
+  address: 0.0.0.0        # reachable from phones on the same Wi-Fi (open Windows Firewall for this port)
+
+spring:
+  application:
+    name: api-gateway
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Where the gateway forwards to. Routes themselves are defined in GatewayRoutes.java.
+services:
+  identity: ${IDENTITY_URL:http://localhost:8081}
+  chat-core: ${CHAT_CORE_URL:http://localhost:8082}
+  realtime-http: ${REALTIME_URL:http://localhost:8083}
+  realtime-ws: ${REALTIME_WS_URL:ws://localhost:8083}

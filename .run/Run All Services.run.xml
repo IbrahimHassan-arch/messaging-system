@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Run All Services" type="CompoundRunConfigurationType">
+    <toRun type="Application" name="IdentityService" />
+    <toRun type="Application" name="ChatCore" />
+    <toRun type="Application" name="RealtimeGateway" />
+    <toRun type="Application" name="ApiGateway" />
+    <method v="2" />
+  </configuration>
+</component>

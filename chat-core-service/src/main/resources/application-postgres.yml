@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/chat_db
+    username: ${POSTGRES_USER:messaging_app}
+    password: ${POSTGRES_PASSWORD:messaging_dev_password}

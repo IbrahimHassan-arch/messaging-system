@@ -1,0 +1,34 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: realtime-gateway
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 3s
+    listener:
+      simple:
+        default-requeue-rejected: false   # a failing event goes to the dead-letter queue instead of looping forever
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+          multiplier: 2.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+
+chat-core:
+  base-url: ${CHAT_CORE_URL:http://localhost:8082}
+
+jwt:
+  secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  issuer: ${JWT_ISSUER:messaging-system}
+  audience: ${JWT_AUDIENCE:messaging-clients}

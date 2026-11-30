@@ -1,0 +1,27 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: identity-service
+  profiles:
+    # Zero-setup default: in-memory H2. Use  -Dspring.profiles.active=postgres  for the Docker PostgreSQL.
+    default: h2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none          # the schema is owned by Flyway migrations, not by Hibernate
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+
+jwt:
+  secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  issuer: ${JWT_ISSUER:messaging-system}
+  audience: ${JWT_AUDIENCE:messaging-clients}
+  expiration-minutes: ${JWT_EXPIRATION_MINUTES:30}

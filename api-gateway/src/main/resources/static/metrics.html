@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server metrics</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { padding: 16px; overflow: auto; height: auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; } .sub { color: var(--muted); margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .card .v { font-size: 26px; font-weight: 650; margin-top: 2px; }
+    .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    h2 { font-size: 15px; margin: 22px 0 8px; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    #msg { margin: 12px 0; color: var(--warn); }
+  </style>
+</head>
+<body>
+  <h1>Live server metrics</h1>
+  <div class="sub">Refreshes every 2 seconds &middot; <a href="index.html" style="color:var(--accent)">back to chat</a> &middot; <span id="updated">never updated</span></div>
+  <div id="msg"></div>
+
+  <h2>Connections</h2>
+  <div class="grid" id="conn"></div>
+  <table id="sessionsTable" style="margin-top:10px"><thead><tr><th>User</th><th>Connected since</th><th>Messages sent</th></tr></thead><tbody></tbody></table>
+
+  <h2>Messages</h2>
+  <div class="grid" id="msgs"></div>
+
+  <h2>Latency (last 5000 samples, milliseconds)</h2>
+  <div class="grid" id="lat"></div>
+
+  <h2>Delivery pipeline (RabbitMQ outbox)</h2>
+  <div class="grid" id="pipe"></div>
+
+<script>
+  const session = (() => { try { return JSON.parse(localStorage.getItem('msg.session')); } catch (e) { return null; } })();
+  const $ = (id) => document.getElementById(id);
+
+  function card(k, v, s) {
+    const d = document.createElement('div'); d.className = 'card';
+    const a = document.createElement('div'); a.className = 'k'; a.textContent = k;
+    const b = document.createElement('div'); b.className = 'v'; b.textContent = v;
+    d.append(a, b);
+    if (s) { const c = document.createElement('div'); c.className = 's'; c.textContent = s; d.appendChild(c); }
+    return d;
+  }
+  function fill(id, cards) { const el = $(id); el.textContent = ''; cards.forEach((c) => el.appendChild(c)); }
+  const n = (x) => (x === undefined || x === null) ? '–' : Number(x).toLocaleString();
+  const ms = (x) => (x === undefined || x === null) ? '–' : Number(x).toFixed(2);
+
+  async function get(path) {
+    const res = await fetch(path, { headers: { Authorization: 'Bearer ' + session.token } });
+    if (!res.ok) throw new Error(path + ' -> HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function tick() {
+    if (!session) { $('msg').textContent = 'Log in on the chat page first (this page reuses your login).'; return; }
+    const errors = [];
+    const [rt, core] = await Promise.all([
+      get('/api/realtime/metrics').catch((e) => { errors.push(e.message); return null; }),
+      get('/api/admin/metrics').catch((e) => { errors.push(e.message); return null; })
+    ]);
+    $('msg').textContent = errors.join('  |  ');
+    if (rt) {
+      fill('conn', [card('Active connections', n(rt.activeSessions), 'total opened: ' + n(rt.sessionsOpened)),
+                    card('Up since', new Date(rt.startedAt).toLocaleTimeString())]);
+      const tb = document.querySelector('#sessionsTable tbody'); tb.textContent = '';
+      for (const s of rt.sessions) {
+        const tr = document.createElement('tr');
+        [s.username || s.userId, new Date(s.connectedAt).toLocaleTimeString(), n(s.messagesSent)].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        tb.appendChild(tr);
+      }
+      fill('msgs', [card('Sent over WebSocket', n(rt.sendsReceived)),
+                    card('Accepted', n(rt.sendsAccepted), 'duplicates ignored: ' + n(rt.sendsDuplicate)),
+                    card('Rejected', n(rt.sendsRejected), 'unavailable: ' + n(rt.sendsUnavailable))]);
+      fill('lat', [card('Send → ack p50', ms(rt.sendToAckMs.p50Ms), 'p95 ' + ms(rt.sendToAckMs.p95Ms) + ' · max ' + ms(rt.sendToAckMs.maxMs)),
+                   card('Stored → live push p50', ms(rt.storeToBroadcastMs.p50Ms), 'p95 ' + ms(rt.storeToBroadcastMs.p95Ms) + ' · max ' + ms(rt.storeToBroadcastMs.maxMs)),
+                   ...(core ? [card('DB persist mean', ms(core.persistMeanMs), 'p95 ' + ms(core.persistP95Ms))] : [])]);
+    }
+    const pipe = [];
+    if (core) pipe.push(card('Stored by Chat Core', n(core.messagesAccepted), 'retries resolved: ' + n(core.duplicatesIgnored)),
+                        card('Outbox pending', n(core.outboxPending), 'published: ' + n(core.outboxPublished) + ' · failures: ' + n(core.outboxFailures)));
+    if (rt) pipe.push(card('Events pushed live', n(rt.eventsConsumed), 'duplicates dropped: ' + n(rt.eventsDuplicate) + ' · dead-lettered: ' + n(rt.eventsFailed)));
+    fill('pipe', pipe);
+    $('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+  }
+  tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>

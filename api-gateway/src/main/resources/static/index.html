@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Messaging System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="auth">
+  <div class="card">
+    <h1>Messaging System</h1>
+    <p class="sub">CSEN 503 &middot; real-time chat</p>
+    <label for="username">Username</label>
+    <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <div id="emailRow" class="hidden">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email">
+    </div>
+    <label for="password">Password (min. 8 characters)</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <div class="row">
+      <button id="loginBtn">Log in</button>
+      <button id="toggleRegister" class="ghost">Create account</button>
+    </div>
+    <div id="authError" class="error"></div>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <aside id="side">
+    <header>
+      <span class="who" id="me"></span>
+      <span id="status" class="pill wait">connecting</span>
+      <button id="logout" class="ghost" title="Log out">Exit</button>
+    </header>
+    <div id="tools">
+      <button id="newChat">New chat</button>
+      <button id="newGroup" class="ghost">New group</button>
+    </div>
+    <div id="convList"></div>
+    <footer><a href="metrics.html" target="_blank" rel="noopener">Server metrics</a></footer>
+  </aside>
+
+  <main id="chat">
+    <div id="chatHead"><button id="back" class="ghost">&larr;</button><span id="chatTitle">Select a conversation</span></div>
+    <div id="messages"><div class="empty">Pick a chat on the left, or start a new one.</div></div>
+    <form id="composer" class="hidden" autocomplete="off">
+      <input id="text" placeholder="Type a message" maxlength="4000" enterkeyhint="send">
+      <button type="submit">Send</button>
+    </form>
+  </main>
+</div>
+
+<dialog id="chatDialog">
+  <h3>New chat</h3>
+  <input id="searchBox" placeholder="Search by username" autocapitalize="none" spellcheck="false">
+  <div id="hits"></div>
+  <div class="dialog-actions"><button class="ghost" data-close="chatDialog">Close</button></div>
+</dialog>
+
+<dialog id="groupDialog">
+  <h3>New group</h3>
+  <input id="groupName" placeholder="Group name">
+  <input id="groupMembers" placeholder="Usernames, comma separated" style="margin-top:8px" autocapitalize="none" spellcheck="false">
+  <div id="groupError" class="error"></div>
+  <div class="dialog-actions">
+    <button class="ghost" data-close="groupDialog">Cancel</button>
+    <button id="createGroup">Create</button>
+  </div>
+</dialog>
+
+<script src="stomp-lite.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

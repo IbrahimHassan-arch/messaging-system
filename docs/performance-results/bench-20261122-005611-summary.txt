@@ -1,0 +1,11 @@
+    Benchmark against http://localhost:8080  (messages per phase: 100, concurrency: 8)
+Users and conversation ready.
+http-sequential   n=100   mean=    9.60  p50=    9.22  p95=   11.82  p99=   15.23  max=   17.42  (ms)
+stomp-ack         n=100   mean=    9.09  p50=    8.65  p95=   10.86  p99=   12.35  max=   28.07  (ms)
+stomp-end-to-end  n=100   mean=    9.79  p50=    9.35  p95=   11.61  p99=   13.11  max=   23.55  (ms)
+http-concurrent   n=100   mean=   18.58  p50=   11.73  p95=   52.77  p99=  139.45  max=  217.65  (ms)
+http-concurrent   100 messages in 0.24 s  =>  415.7 msg/s
+stomp-burst       n=100   mean=   82.54  p50=   83.98  p95=  144.42  p99=  153.43  max=  155.21  (ms)
+stomp-burst       100 messages in 0.16 s  =>  641.7 msg/s
+
+VERIFY: expected 400 messages, stored 400, sequences gapless=true, duplicate clientMessageIds=0  => PASS (nothing lost, nothing duplicated)
